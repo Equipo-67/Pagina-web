@@ -4,7 +4,6 @@ Proyecto final de la asignatura **Arquitectura de Computadoras** desarrollado po
 
 ## Enlaces del Proyecto
 
-* **Reporte Técnico y Simulador Web Publicado (GitHub Pages):** [https://equipo-67.github.io/Pagina-web/](https://equipo-67.github.io/Pagina-web/)
 * **Repositorio de Código Fuente:** [https://github.com/Equipo-67/Pagina-web](https://github.com/Equipo-67/Pagina-web)
 
 ## Integrantes del Equipo
