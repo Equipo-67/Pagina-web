@@ -26,6 +26,16 @@
     <h2>Conjunto de Instrucciones Soportadas</h2>
     <p style="margin-bottom: 1.5rem;">Haz clic en cualquier tarjeta para desplegar su descripción teórica y ejecutar la simulación en JavaScript.</p>
 
+    <section class="card-section">
+      <h2>¿Cómo funcionan las instrucciones y por qué el PC sube 4 en 4?</h2>  
+      <lu>
+        <li>Cada instrucción mide exactamente 32 bits = 4 bytes </li>
+        <li>Cada dirección de memoria guarda 1 byte (8bits). Por lo tanto, una instrucción ocupa 4 direcciones consecutivas (PC,PC+1,PC+2,PC+3)</li>
+        <li>Al buscar (Fetch) una instrucción de 32 bits, el sumador dedicado incrementa el Contador de Programa en 4 unidades para apuntar exactamente al primer byte de la siguiente instrucción en memoria</li>
+        <li>Únicamente las instrucciones de controll de flujo (beq,bne,j) alteran esa secuencia sumando un desplazamiento relativo multiplicado por 4 o concatenando la dirección destino del salto</li>
+      </lu>
+    </section>
+
     <!-- ADD -->
     <div class="instruction-card">
       <div class="card-header" onclick="toggleCard(this)">
