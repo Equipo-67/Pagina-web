@@ -1,9 +1,10 @@
+<!-- Simulador_mips.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Simulador Interactivo MIPS - Modalidad B</title>
+<title>Simulador Interactivo MIPS32 - Modalidad B</title>
 <style>
   :root {
     --bg-dark: #0f172a;
@@ -19,39 +20,50 @@
     --pc-row: rgba(56, 189, 248, 0.2);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: var(--bg-dark); color: var(--text-main); font-size: 13px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  
-  /* Header */
-  header { background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; }
-  header h1 { font-size: 16px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
-  .controls { display: flex; gap: 8px; align-items: center; }
+  body { background: var(--bg-dark); color: var(--text-main); font-size: 13px; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Navbar unificada con el resto del sitio */
+  .navbar { background-color: #1e293b; padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+  .navbar a { text-decoration: none; color: #cbd5e1; font-weight: 500; transition: color 0.2s; }
+  .navbar .logo { color: #ffffff; font-size: 1.25rem; font-weight: bold; }
+  .navbar ul { display: flex; list-style: none; gap: 1.25rem; }
+  .navbar a:hover, .navbar a.active { color: #38bdf8; }
+
+  /* Header de controles del simulador */
+  header { background: #162032; border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  header h1 { font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   button { background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 12px; transition: 0.15s; }
   button:hover { background: #1d4ed8; }
   button.btn-stage { background: #059669; }
   button.btn-stage:hover { background: #047857; }
   button.btn-inst { background: #0284c7; }
   button.btn-inst:hover { background: #0369a1; }
+  button.btn-run { background: #7c3aed; }
+  button.btn-run:hover { background: #6d28d9; }
   button.btn-reset { background: #dc2626; }
   button.btn-reset:hover { background: #b91c1c; }
   select { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); padding: 5px 8px; border-radius: 5px; font-size: 12px; }
 
   /* Stage Indicator Bar */
-  .stage-bar { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 6px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .stage-bar { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 6px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   .stages { display: flex; gap: 6px; }
-  .stage-pill { padding: 4px 12px; border-radius: 12px; background: var(--bg-panel); color: var(--text-muted); font-weight: bold; border: 1px solid var(--border); }
+  .stage-pill { padding: 4px 10px; border-radius: 12px; background: var(--bg-panel); color: var(--text-muted); font-weight: bold; border: 1px solid var(--border); font-size: 11.5px; }
   .stage-pill.active { background: var(--active-wire); color: #022c22; border-color: #34d399; box-shadow: 0 0 8px rgba(16,185,129,0.5); }
-  .status-info { display: flex; gap: 16px; font-family: monospace; font-size: 13px; }
+  .status-info { display: flex; gap: 14px; font-family: monospace; font-size: 12.5px; }
   .status-info span b { color: var(--accent); }
 
   /* Main Grid Layout */
-  .workspace { display: grid; grid-template-columns: 310px 1fr 270px; gap: 8px; padding: 8px; flex: 1; overflow: hidden; }
+  .workspace { display: grid; grid-template-columns: 320px 1fr 270px; gap: 8px; padding: 8px; flex: 1; }
   .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; overflow: hidden; }
-  .panel-header { background: rgba(0,0,0,0.25); padding: 6px 10px; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .panel-header { background: rgba(0,0,0,0.25); padding: 6px 10px; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
   .panel-body { padding: 8px; overflow-y: auto; flex: 1; }
 
   /* Left Panel: Editor & IMEM */
-  textarea { width: 100%; height: 155px; background: var(--bg-card); color: #a5f3fc; border: 1px solid var(--border); border-radius: 4px; padding: 8px; font-family: 'Consolas', monospace; font-size: 12px; resize: none; line-height: 1.4; }
-  .error-box { color: #f87171; font-size: 11px; margin-top: 4px; min-height: 16px; }
+  textarea { width: 100%; height: 170px; background: var(--bg-card); color: #a5f3fc; border: 1px solid var(--border); border-radius: 4px; padding: 8px; font-family: 'Consolas', monospace; font-size: 12px; resize: vertical; line-height: 1.4; }
+  .msg-box { font-size: 11.5px; margin-top: 4px; min-height: 18px; font-weight: 600; }
+  .msg-error { color: #f87171; }
+  .msg-ok { color: #34d399; }
   table { width: 100%; border-collapse: collapse; font-family: 'Consolas', monospace; font-size: 11px; }
   th, td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--border); }
   th { background: var(--bg-card); color: var(--text-muted); position: sticky; top: 0; }
@@ -59,10 +71,10 @@
   tr.changed { background: var(--changed-row); transition: background 0.5s; }
 
   /* Center Panel: Datapath SVG + Decode + Signals + Buffers */
-  .center-col { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-  .svg-container { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  svg { width: 100%; height: 100%; max-height: 360px; }
-  
+  .center-col { display: flex; flex-direction: column; gap: 8px; }
+  .svg-container { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; min-height: 310px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  svg { width: 100%; height: 100%; max-height: 340px; }
+
   /* SVG Styles */
   .hw-block { fill: #1e293b; stroke: #64748b; stroke-width: 1.5; rx: 4; }
   .hw-buffer { fill: #0f172a; stroke: #38bdf8; stroke-width: 1.5; }
@@ -73,14 +85,14 @@
   .wire-ctrl { fill: none; stroke: #475569; stroke-width: 1.2; stroke-dasharray: 3,3; }
   .wire.active { stroke: var(--active-wire); stroke-width: 3; filter: drop-shadow(0 0 3px rgba(16,185,129,0.8)); }
   .wire-ctrl.active { stroke: var(--active-ctrl); stroke-width: 2; }
-  .wire-val { fill: #34d399; font-family: monospace; font-size: 9.5px; font-weight: bold; background: #000; }
+  .wire-val { fill: #34d399; font-family: monospace; font-size: 9.5px; font-weight: bold; }
 
   /* Bottom Center Info Grid */
-  .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 225px; }
+  .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .fields-bar { display: flex; gap: 4px; margin-bottom: 6px; }
   .field-box { flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 4px; text-align: center; }
   .field-box .f-name { font-size: 10px; color: var(--text-muted); }
-  .field-box .f-bits { font-family: monospace; font-size: 11px; color: #38bdf8; font-weight: bold; }
+  .field-box .f-bits { font-family: monospace; font-size: 10.5px; color: #38bdf8; font-weight: bold; }
   .field-box .f-val { font-family: monospace; font-size: 10px; color: #cbd5e1; }
 
   .signals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -92,25 +104,38 @@
   .buf-card h4 { color: var(--accent); font-size: 11px; margin-bottom: 3px; border-bottom: 1px solid #1e293b; }
 
   /* Right Panel: Registers & Memory */
-  .right-col { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-  .reg-panel { flex: 1.4; }
-  .mem-panel { flex: 1; }
+  .right-col { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 135px); }
+  .reg-panel { flex: 1.4; overflow: hidden; }
+  .mem-panel { flex: 1; overflow: hidden; }
 </style>
 </head>
 <body>
 
+<nav class="navbar">
+  <a href="index.html"><div class="logo">MIPS32 CPU</div></a>
+  <ul>
+    <li><a href="simulador_mips.html" class="active">Simulador MIPS</a></li>
+    <li><a href="index.html">Inicio</a></li>
+    <li><a href="arquitectura.html">Arquitectura</a></li>
+    <li><a href="instrucciones.html">Instrucciones</a></li>
+    <li><a href="pruebas.html"> Pruebas </a></li>
+    <li><a href="equipo.html">Nosotros</a></li>
+  </ul>
+</nav>
+
 <header>
-  <h1>⚙️ Simulador Microprocesador MIPS (Ruta de Datos Completa)</h1>
+  <h1>⚙️ Simulador Microprocesador MIPS32 (Modalidad B)</h1>
   <div class="controls">
     <select id="presetSelect" onchange="loadPreset()">
-      <option value="mips101">Programa: MIPS 101 (Suma de Arreglo)</option>
-      <option value="typeR">Prueba Rápida: Tipo R (add, sub, and, or, slt)</option>
-      <option value="typeI">Prueba Rápida: Tipo I (addi, lw, sw, beq)</option>
-      <option value="typeJ">Prueba Rápida: Tipo J (Salto incondicional j)</option>
+      <option value="sort">Algoritmo: Ordenamiento por Selección (4 elem.)</option>
+      <option value="isa12">Prueba ISA: Las 12 Instrucciones Mínimas</option>
+      <option value="integracion">Prueba Integración: $zero, Extensiones y Saltos</option>
+      <option value="invalido">Prueba de Error: Acceso Desalineado a Memoria</option>
     </select>
     <button onclick="assembleCode()">1. Ensamblar</button>
     <button class="btn-stage" onclick="stepStage()">2. Avanzar Etapa</button>
     <button class="btn-inst" onclick="stepInstruction()">3. Avanzar Instrucción</button>
+    <button class="btn-run" onclick="runAll()">Ejecutar Todo</button>
     <button class="btn-reset" onclick="resetCPU()">Reiniciar</button>
   </div>
 </header>
@@ -124,8 +149,8 @@
     <div class="stage-pill" id="pill-4">5. WB (Write-Back)</div>
   </div>
   <div class="status-info">
-    <span>PC: <b id="disp-pc">0x00400000</b></span>
-    <span>Bytes Leídos: <b id="disp-bytes">-- -- -- --</b></span>
+    <span>PC: <b id="disp-pc">0x00000000</b></span>
+    <span>Bytes (Big-Endian): <b id="disp-bytes">-- -- -- --</b></span>
     <span>Ciclos: <b id="disp-cycles">0</b></span>
     <span>Instrucciones: <b id="disp-inst-count">0</b></span>
   </div>
@@ -137,9 +162,9 @@
     <div class="panel-header">Editor Ensamblador MIPS</div>
     <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
       <textarea id="asmEditor" spellcheck="false"></textarea>
-      <div class="error-box" id="asmError"></div>
+      <div class="msg-box msg-error" id="asmError"></div>
       <div class="panel-header" style="margin:0 -8px; border-top:1px solid var(--border);">Memoria de Instrucciones (IMEM)</div>
-      <div style="overflow-y:auto; flex:1;">
+      <div style="overflow-y:auto; max-height: 290px;">
         <table>
           <thead>
             <tr><th>Dir (PC)</th><th>Bytes (Hex)</th><th>Instrucción</th></tr>
@@ -154,7 +179,6 @@
   <div class="center-col">
     <div class="svg-container">
       <svg viewBox="0 0 820 330" id="datapathSvg">
-        <!-- Definición de flechas -->
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
@@ -165,77 +189,60 @@
         </defs>
 
         <!-- BLOQUES DE HARDWARE -->
-        <!-- PC -->
         <rect x="20" y="130" width="42" height="70" class="hw-block"/>
         <text x="41" y="168" class="hw-text">PC</text>
 
-        <!-- Sumador PC+4 -->
         <rect x="85" y="45" width="45" height="40" class="hw-block"/>
         <text x="107" y="68" class="hw-text">PC + 4</text>
 
-        <!-- IMEM -->
         <rect x="95" y="120" width="75" height="90" class="hw-block"/>
         <text x="132" y="162" class="hw-text">Memoria</text>
         <text x="132" y="175" class="hw-text">Instruc.</text>
 
-        <!-- Buffer IF/ID -->
         <rect x="190" y="35" width="14" height="260" class="hw-buffer"/>
         <text x="197" y="25" class="hw-sub" style="fill:#38bdf8;font-weight:bold;">IF/ID</text>
 
-        <!-- Unidad de Control -->
         <ellipse cx="285" cy="48" rx="48" ry="22" class="hw-block" style="stroke:#f59e0b;"/>
         <text x="285" y="51" class="hw-text" style="fill:#fcd34d;">Control</text>
 
-        <!-- Banco de Registros -->
         <rect x="245" y="110" width="85" height="105" class="hw-block"/>
         <text x="287" y="158" class="hw-text">Banco de</text>
         <text x="287" y="171" class="hw-text">Registros</text>
 
-        <!-- Sign Extend -->
         <rect x="255" y="240" width="65" height="40" class="hw-block"/>
-        <text x="287" y="263" class="hw-text">Sign-Ext</text>
+        <text x="287" y="263" class="hw-text">Ext-16→32</text>
 
-        <!-- Buffer ID/EX -->
         <rect x="355" y="35" width="14" height="260" class="hw-buffer"/>
         <text x="362" y="25" class="hw-sub" style="fill:#38bdf8;font-weight:bold;">ID/EX</text>
 
-        <!-- MUX ALUSrc -->
         <rect x="405" y="175" width="18" height="45" class="hw-mux"/>
         <text x="414" y="201" class="hw-sub">MUX</text>
 
-        <!-- ALU -->
         <polygon points="455,115 510,140 510,195 455,220 455,180 470,167 455,155" class="hw-block"/>
         <text x="488" y="171" class="hw-text">ALU</text>
 
-        <!-- Sumador Branch -->
         <rect x="455" y="50" width="55" height="40" class="hw-block"/>
         <text x="482" y="73" class="hw-text">Branch</text>
 
-        <!-- Buffer EX/MEM -->
         <rect x="540" y="35" width="14" height="260" class="hw-buffer"/>
         <text x="547" y="25" class="hw-sub" style="fill:#38bdf8;font-weight:bold;">EX/MEM</text>
 
-        <!-- Memoria de Datos -->
         <rect x="585" y="130" width="80" height="95" class="hw-block"/>
         <text x="625" y="173" class="hw-text">Memoria</text>
         <text x="625" y="186" class="hw-text">Datos</text>
 
-        <!-- Buffer MEM/WB -->
         <rect x="690" y="35" width="14" height="260" class="hw-buffer"/>
         <text x="697" y="25" class="hw-sub" style="fill:#38bdf8;font-weight:bold;">MEM/WB</text>
 
-        <!-- MUX MemtoReg -->
         <rect x="735" y="145" width="18" height="48" class="hw-mux"/>
         <text x="744" y="172" class="hw-sub">MUX</text>
 
-        <!-- CABLES / RUTAS DE DATOS -->
-        <!-- IF -->
+        <!-- CABLES -->
         <path id="w-pc-imem" d="M 62 165 L 95 165" class="wire" marker-end="url(#arrow)"/>
         <path id="w-pc-add" d="M 75 165 L 75 65 L 85 65" class="wire" marker-end="url(#arrow)"/>
         <path id="w-add-ifid" d="M 130 65 L 190 65" class="wire" marker-end="url(#arrow)"/>
         <path id="w-imem-ifid" d="M 170 165 L 190 165" class="wire" marker-end="url(#arrow)"/>
 
-        <!-- ID -->
         <path id="w-ifid-ctrl" d="M 204 165 L 220 165 L 220 48 L 237 48" class="wire" marker-end="url(#arrow)"/>
         <path id="w-ifid-regs" d="M 204 165 L 245 165" class="wire" marker-end="url(#arrow)"/>
         <path id="w-ifid-sign" d="M 220 165 L 220 260 L 255 260" class="wire" marker-end="url(#arrow)"/>
@@ -244,7 +251,6 @@
         <path id="w-sign-idex" d="M 320 260 L 355 260" class="wire" marker-end="url(#arrow)"/>
         <path id="w-ctrl-idex" d="M 333 48 L 355 48" class="wire-ctrl" marker-end="url(#arrow)"/>
 
-        <!-- EX -->
         <path id="w-idex-alu1" d="M 369 135 L 455 135" class="wire" marker-end="url(#arrow)"/>
         <path id="w-idex-mux" d="M 369 185 L 405 185" class="wire" marker-end="url(#arrow)"/>
         <path id="w-sign-mux" d="M 369 260 L 390 260 L 390 208 L 405 208" class="wire" marker-end="url(#arrow)"/>
@@ -253,18 +259,16 @@
         <path id="w-idex-branch" d="M 369 70 L 455 70" class="wire" marker-end="url(#arrow)"/>
         <path id="w-branch-exmem" d="M 510 70 L 540 70" class="wire" marker-end="url(#arrow)"/>
 
-        <!-- MEM -->
         <path id="w-exmem-dmem" d="M 554 167 L 585 167" class="wire" marker-end="url(#arrow)"/>
         <path id="w-exmem-wdata" d="M 568 167 L 568 205 L 585 205" class="wire" marker-end="url(#arrow)"/>
         <path id="w-dmem-memwb" d="M 665 160 L 690 160" class="wire" marker-end="url(#arrow)"/>
         <path id="w-exmem-bypass" d="M 554 245 L 690 245" class="wire" marker-end="url(#arrow)"/>
 
-        <!-- WB -->
         <path id="w-memwb-mux1" d="M 704 160 L 735 160" class="wire" marker-end="url(#arrow)"/>
         <path id="w-memwb-mux2" d="M 704 245 L 720 245 L 720 182 L 735 182" class="wire" marker-end="url(#arrow)"/>
         <path id="w-wb-regs" d="M 753 169 L 785 169 L 785 312 L 232 312 L 232 195 L 245 195" class="wire" marker-end="url(#arrow)"/>
 
-        <!-- ETIQUETAS DE VALORES DINÁMICOS SOBRE CABLES -->
+        <!-- ETIQUETAS DE VALORES DINÁMICOS -->
         <text id="lbl-pc" x="41" y="122" class="wire-val" text-anchor="middle"></text>
         <text id="lbl-rs" x="342" y="128" class="wire-val" text-anchor="middle"></text>
         <text id="lbl-rt" x="342" y="178" class="wire-val" text-anchor="middle"></text>
@@ -277,23 +281,21 @@
 
     <!-- PANEL INFERIOR CENTRAL: Campos, Señales y Buffers -->
     <div class="bottom-grid">
-      <!-- Izquierda: Desglose de Instrucción + Señales de Control -->
       <div class="panel">
         <div class="panel-header">Campos de Instrucción & Señales de Control <span id="instFormatBadge" style="color:#fcd34d;">--</span></div>
         <div class="panel-body">
           <div class="fields-bar" id="fieldsContainer">
-            <div class="field-box"><div class="f-name">Opcode (6)</div><div class="f-bits">000000</div><div class="f-val">0</div></div>
-            <div class="field-box"><div class="f-name">rs (5)</div><div class="f-bits">00000</div><div class="f-val">$0</div></div>
-            <div class="field-box"><div class="f-name">rt (5)</div><div class="f-bits">00000</div><div class="f-val">$0</div></div>
-            <div class="field-box"><div class="f-name">rd (5)</div><div class="f-bits">00000</div><div class="f-val">$0</div></div>
-            <div class="field-box"><div class="f-name">shamt (5)</div><div class="f-bits">00000</div><div class="f-val">0</div></div>
-            <div class="field-box"><div class="f-name">funct (6)</div><div class="f-bits">000000</div><div class="f-val">0</div></div>
+            <div class="field-box"><div class="f-name">op(6)</div><div class="f-bits">000000</div><div class="f-val">0</div></div>
+            <div class="field-box"><div class="f-name">rs(5)</div><div class="f-bits">00000</div><div class="f-val">$0</div></div>
+            <div class="field-box"><div class="f-name">rt(5)</div><div class="f-bits">00000</div><div class="f-val">$0</div></div>
+            <div class="field-box"><div class="f-name">rd(5)</div><div class="f-bits">00000</div><div class="f-val">$0</div></div>
+            <div class="field-box"><div class="f-name">shamt(5)</div><div class="f-bits">00000</div><div class="f-val">0</div></div>
+            <div class="field-box"><div class="f-name">funct(6)</div><div class="f-bits">000000</div><div class="f-val">0</div></div>
           </div>
           <div class="signals-grid" id="signalsContainer"></div>
         </div>
       </div>
 
-      <!-- Derecha: Buffers Inter-etapa -->
       <div class="panel">
         <div class="panel-header">Registros / Buffers Inter-etapa</div>
         <div class="panel-body">
@@ -345,7 +347,6 @@
 </div>
 
 <script>
-// ==================== CONSTANTES Y PRESETS MIPS ====================
 const REG_NAMES = [
   "$zero","$at","$v0","$v1","$a0","$a1","$a2","$a3",
   "$t0","$t1","$t2","$t3","$t4","$t5","$t6","$t7",
@@ -354,151 +355,197 @@ const REG_NAMES = [
 ];
 
 const PRESETS = {
-  mips101: `# MIPS 101: Programa completo (Suma de arreglo en memoria)
-addi $t0, $zero, 0      # i = 0 (desplazamiento en bytes)
-addi $t1, $zero, 16     # límite = 16 bytes (4 enteros)
-addi $s0, $zero, 0      # acumulador suma = 0
+  sort: `# Algoritmo: Ordenamiento por Selección (4 elementos en RAM)
+# Precarga arreglo [40, 10, 30, 20] en Mem[0..12]
+addi $t0, $zero, 40
+sw   $t0, 0($zero)
+addi $t0, $zero, 10
+sw   $t0, 4($zero)
+addi $t0, $zero, 30
+sw   $t0, 8($zero)
+addi $t0, $zero, 20
+sw   $t0, 12($zero)
 
-# Guardar valores [10, 20, 30, 40] en RAM
-addi $t2, $zero, 10
-sw   $t2, 0($zero)      # Mem[0] = 10
-addi $t2, $zero, 20
-sw   $t2, 4($zero)      # Mem[4] = 20
-addi $t2, $zero, 30
-sw   $t2, 8($zero)      # Mem[8] = 30
-addi $t2, $zero, 40
-sw   $t2, 12($zero)     # Mem[12] = 40
+addi $s0, $zero, 0      # i = 0 (en bytes)
+addi $s1, $zero, 12     # límite exterior = 12
+addi $s2, $zero, 16     # límite interior = 16
 
-loop:
-beq  $t0, $t1, fin      # si i == 16 salir del bucle
-lw   $t3, 0($t0)        # $t3 = Mem[i]
-add  $s0, $s0, $t3      # suma += $t3
-addi $t0, $t0, 4        # i += 4
-j    loop               # repetir ciclo
+outer_loop:
+beq  $s0, $s1, fin      # si i == 12, arreglo ordenado
+add  $t0, $s0, $zero    # min_idx = i
+addi $t1, $s0, 4        # j = i + 4
+
+inner_loop:
+beq  $t1, $s2, swap     # si j == 16, intercambiar mínimo
+lw   $t2, 0($t1)        # arr[j]
+lw   $t3, 0($t0)        # arr[min_idx]
+slt  $t4, $t2, $t3      # $t4 = 1 si arr[j] < arr[min_idx]
+beq  $t4, $zero, next_j
+add  $t0, $t1, $zero    # min_idx = j
+
+next_j:
+addi $t1, $t1, 4        # j += 4
+j    inner_loop
+
+swap:
+lw   $t2, 0($s0)        # temp = arr[i]
+lw   $t3, 0($t0)        # val_min = arr[min_idx]
+sw   $t3, 0($s0)        # arr[i] = val_min
+sw   $t2, 0($t0)        # arr[min_idx] = temp
+addi $s0, $s0, 4        # i += 4
+j    outer_loop
 
 fin:
-sw   $s0, 16($zero)     # Mem[16] = 100 (Resultado final)`,
+j    fin                # Punto final observable (autosalto)`,
 
-  typeR: `# Operaciones Tipo R (Solo usan Banco de Registros y ALU)
-addi $t1, $zero, 12     # $t1 = 12 (0x0C)
-addi $t2, $zero, 10     # $t2 = 10 (0x0A)
-add  $t3, $t1, $t2      # $t3 = 12 + 10 = 22
-sub  $t4, $t1, $t2      # $t4 = 12 - 10 = 2
-and  $t5, $t1, $t2      # $t5 = 12 & 10 = 8
-or   $t6, $t1, $t2      # $t6 = 12 | 10 = 14
-slt  $t7, $t2, $t1      # $t7 = (10 < 12) ? 1 : 0`,
+  isa12: `# Prueba ISA: Conjunto Mínimo de Instrucciones
+addi $t0, $zero, 15     # 0x09: $t0 = 15
+ori  $t1, $zero, 10     # 0x0D: $t1 = 10
+add  $t2, $t0, $t1      # 00/21: $t2 = 25
+sub  $t3, $t0, $t1      # 00/23: $t3 = 5
+and  $t4, $t0, $t1      # 00/24: $t4 = 10
+or   $t5, $t0, $t1      # 00/25: $t5 = 15
+slt  $t6, $t1, $t0      # 00/2A: $t6 = 1 (10 < 15)
+sw   $t2, 0($zero)      # 0x2B: Mem[0] = 25
+lw   $t7, 0($zero)      # 0x23: $t7 = 25
+beq  $t2, $t7, ok       # 0x04: Salto tomado
+addi $s0, $zero, 99     # Omitida
+ok:
+j    ok                 # 0x02: Autosalto final`,
 
-  typeI: `# Operaciones Tipo I (Inmediatos, Memoria y Branch)
-addi $s1, $zero, 55     # Carga inmediata $s1 = 55
-sw   $s1, 8($zero)      # Guarda 55 en Mem[0x08]
-lw   $s2, 8($zero)      # Lee Mem[0x08] hacia $s2
-beq  $s1, $s2, iguales  # Como 55 == 55, salta
-addi $s3, $zero, 99     # (Se omite por el salto)
-iguales:
-addi $s4, $zero, 1      # Confirma salto exitoso`,
+  integracion: `# Prueba de Integración: $zero, Extensiones y Saltos
+addi $zero, $zero, 99   # Intento de escribir en $zero (debe quedar en 0)
+addi $t0, $zero, -5     # Extensión con signo: 0xFFFFFFFB (-5)
+ori  $t1, $zero, 65535  # Extensión con ceros: 0x0000FFFF (65535)
+sw   $t0, 4($zero)      # Guarda -5 en Mem[4]
+lw   $t2, 4($zero)      # Carga -5 en $t2
+beq  $t0, $t1, mal      # Rama NO tomada (-5 != 65535)
+j    salto_ok           # Salto J que omite la siguiente línea
+addi $t3, $zero, 123    # Instrucción omitida con efecto visible
+salto_ok:
+addi $t4, $zero, 1      # Confirma flujo correcto
+fin:
+j    fin`,
 
-  typeJ: `# Operación Tipo J (Salto Incondicional)
-addi $t0, $zero, 1
-j    salto_directo      # Salta directo a la etiqueta
-addi $t0, $zero, 99     # Instrucción saltada
-salto_directo:
-addi $t1, $zero, 2      # Continúa ejecución aquí`
+  invalido: `# Prueba de Error: Acceso Inválido a Memoria (Desalineado)
+addi $t0, $zero, 77
+sw   $t0, 2($zero)      # Error: dirección 2 no es múltiplo de 4
+addi $t1, $zero, 55     # No debe ejecutarse`
 };
 
-const BASE_PC = 0x00400000;
+const BASE_PC = 0x00000000;
+const DMEM_MAX_BYTES = 256;
 
-// ==================== ESTADO DEL PROCESADOR ====================
 let cpu = {
   pc: BASE_PC,
-  imem: [],        // { addr, word, hex, bytesStr, asm, line }
+  imem: [],
   regs: new Int32Array(32),
-  dmem: new Map(), // addr -> Int32
-  stage: 0,        // 0:IF, 1:ID, 2:EX, 3:MEM, 4:WB
+  dmem: new Map(),
+  stage: 0,
   cycles: 0,
   instCount: 0,
   lastChangedReg: -1,
   lastChangedMem: -1,
   halted: false,
-  // Buffers inter-etapa
-  if_id: { pcNext: 0, word: 0, asm: "--" },
-  id_ex: { format: "-", op: 0, rs: 0, rt: 0, rd: 0, shamt: 0, funct: 0, imm: 0, target: 0, valA: 0, valB: 0, ctrl: {}, asm: "--" },
+  if_id: { pcNext: 0, word: 0, bytesStr: "-- -- -- --", asm: "--" },
+  id_ex: { format: "-", op: 0, rs: 0, rt: 0, rd: 0, shamt: 0, funct: 0, imm: 0, imm16: 0, target: 0, valA: 0, valB: 0, ctrl: {}, asm: "--" },
   ex_mem: { aluRes: 0, zero: 0, valB: 0, writeReg: 0, branchTaken: false, nextPC: 0, ctrl: {} },
   mem_wb: { memData: 0, aluRes: 0, writeReg: 0, ctrl: {} }
 };
 
-// ==================== ENSAMBLADOR MIPS ====================
-function parseReg(str) {
+function parseReg(str, lineNum) {
   str = str.trim().replace(",", "");
   if (REG_NAMES.includes(str)) return REG_NAMES.indexOf(str);
   if (str.startsWith("$")) {
-    const n = parseInt(str.slice(1));
+    const n = parseInt(str.slice(1), 10);
     if (!isNaN(n) && n >= 0 && n < 32) return n;
   }
-  throw new Error(`Registro inválido: ${str}`);
+  throw new Error(`Línea ${lineNum}: Registro inválido '${str}'`);
 }
 
 function assembleCode() {
-  const rawLines = document.getElementById("asmEditor").value.split("
-");
+  const rawLines = document.getElementById("asmEditor").value.split("\n");
   const errorBox = document.getElementById("asmError");
+  errorBox.className = "msg-box msg-error";
   errorBox.textContent = "";
 
   const labels = {};
   const cleanInsts = [];
 
-  // Pasada 1: Etiquetas
-  rawLines.forEach((raw, idx) => {
-    let line = raw.split("#")[0].trim();
-    if (!line) return;
-    if (line.includes(":")) {
-      const parts = line.split(":");
-      const lbl = parts[0].trim();
-      labels[lbl] = BASE_PC + cleanInsts.length * 4;
-      line = parts[1].trim();
-    }
-    if (line) cleanInsts.push({ text: line, lineNum: idx + 1 });
-  });
-
-  // Pasada 2: Codificación a 32 bits
-  const program = [];
   try {
+    // Pasada 1: Etiquetas
+    rawLines.forEach((raw, idx) => {
+      const lineNum = idx + 1;
+      let line = raw.split("#")[0].trim();
+      if (!line) return;
+      if (line.includes(":")) {
+        const parts = line.split(":");
+        const lbl = parts[0].trim();
+        if (!lbl) throw new Error(`Línea ${lineNum}: Etiqueta vacía`);
+        if (labels[lbl] !== undefined) throw new Error(`Línea ${lineNum}: Etiqueta duplicada '${lbl}'`);
+        labels[lbl] = BASE_PC + cleanInsts.length * 4;
+        line = parts.slice(1).join(":").trim();
+      }
+      if (line) cleanInsts.push({ text: line, lineNum });
+    });
+
+    // Pasada 2: Codificación (Opcodes/Funct según especificación del curso)
+    const program = [];
     cleanInsts.forEach((item, idx) => {
       const addr = BASE_PC + idx * 4;
       const tokens = item.text.replace(/,/g, " ").replace(/\(/g, " ").replace(/\)/g, " ").trim().split(/\s+/);
       const op = tokens[0].toLowerCase();
       let word = 0;
 
-      const rTypeFunct = { add: 0x20, sub: 0x22, and: 0x24, or: 0x25, slt: 0x2A };
+      const rTypeFunct = { add: 0x21, sub: 0x23, and: 0x24, or: 0x25, slt: 0x2A };
       if (rTypeFunct[op] !== undefined) {
-        const rd = parseReg(tokens[1]);
-        const rs = parseReg(tokens[2]);
-        const rt = parseReg(tokens[3]);
-        word = (0 << 26) | (rs << 21) | (rt << 16) | (rd << 11) | (0 << 6) | rTypeFunct[op];
+        if (tokens.length !== 4) throw new Error(`Línea ${item.lineNum}: Sintaxis inválida para ${op}`);
+        const rd = parseReg(tokens[1], item.lineNum);
+        const rs = parseReg(tokens[2], item.lineNum);
+        const rt = parseReg(tokens[3], item.lineNum);
+        word = (0x00 << 26) | (rs << 21) | (rt << 16) | (rd << 11) | (0 << 6) | rTypeFunct[op];
       } else if (op === "addi") {
-        const rt = parseReg(tokens[1]);
-        const rs = parseReg(tokens[2]);
-        const imm = parseInt(tokens[3]) & 0xFFFF;
-        word = (0x08 << 26) | (rs << 21) | (rt << 16) | imm;
+        if (tokens.length !== 4) throw new Error(`Línea ${item.lineNum}: Sintaxis inválida para addi`);
+        const rt = parseReg(tokens[1], item.lineNum);
+        const rs = parseReg(tokens[2], item.lineNum);
+        const immVal = parseInt(tokens[3], 10);
+        if (isNaN(immVal) || immVal < -32768 || immVal > 32767) throw new Error(`Línea ${item.lineNum}: Inmediato fuera de rango [-32768, 32767]`);
+        word = (0x09 << 26) | (rs << 21) | (rt << 16) | (immVal & 0xFFFF);
+      } else if (op === "ori") {
+        if (tokens.length !== 4) throw new Error(`Línea ${item.lineNum}: Sintaxis inválida para ori`);
+        const rt = parseReg(tokens[1], item.lineNum);
+        const rs = parseReg(tokens[2], item.lineNum);
+        const immVal = parseInt(tokens[3], 10);
+        if (isNaN(immVal) || immVal < 0 || immVal > 65535) throw new Error(`Línea ${item.lineNum}: Inmediato ori fuera de rango [0, 65535]`);
+        word = (0x0D << 26) | (rs << 21) | (rt << 16) | (immVal & 0xFFFF);
       } else if (op === "lw" || op === "sw") {
+        if (tokens.length !== 4) throw new Error(`Línea ${item.lineNum}: Sintaxis inválida para ${op}`);
         const opcode = op === "lw" ? 0x23 : 0x2B;
-        const rt = parseReg(tokens[1]);
-        const offset = parseInt(tokens[2]) & 0xFFFF;
-        const rs = parseReg(tokens[3]);
-        word = (opcode << 26) | (rs << 21) | (rt << 16) | offset;
+        const rt = parseReg(tokens[1], item.lineNum);
+        const offsetVal = parseInt(tokens[2], 10);
+        if (isNaN(offsetVal) || offsetVal < -32768 || offsetVal > 32767) throw new Error(`Línea ${item.lineNum}: Desplazamiento fuera de rango`);
+        const rs = parseReg(tokens[3], item.lineNum);
+        word = (opcode << 26) | (rs << 21) | (rt << 16) | (offsetVal & 0xFFFF);
       } else if (op === "beq") {
-        const rs = parseReg(tokens[1]);
-        const rt = parseReg(tokens[2]);
-        const targetAddr = labels[tokens[3]] !== undefined ? labels[tokens[3]] : parseInt(tokens[3]);
-        if (isNaN(targetAddr)) throw new Error(`Etiqueta no encontrada: ${tokens[3]}`);
-        const offset = ((targetAddr - (addr + 4)) >> 2) & 0xFFFF;
-        word = (0x04 << 26) | (rs << 21) | (rt << 16) | offset;
+        if (tokens.length !== 4) throw new Error(`Línea ${item.lineNum}: Sintaxis inválida para beq`);
+        const rs = parseReg(tokens[1], item.lineNum);
+        const rt = parseReg(tokens[2], item.lineNum);
+        const targetAddr = labels[tokens[3]] !== undefined ? labels[tokens[3]] : parseInt(tokens[3], 10);
+        if (isNaN(targetAddr)) throw new Error(`Línea ${item.lineNum}: Etiqueta indefinida '${tokens[3]}'`);
+        if (targetAddr % 4 !== 0) throw new Error(`Línea ${item.lineNum}: Destino desalineado`);
+        const offsetWords = (targetAddr - (addr + 4)) >> 2;
+        if (offsetWords < -32768 || offsetWords > 32767) throw new Error(`Línea ${item.lineNum}: Salto beq fuera de rango`);
+        word = (0x04 << 26) | (rs << 21) | (rt << 16) | (offsetWords & 0xFFFF);
       } else if (op === "j") {
-        const targetAddr = labels[tokens[1]] !== undefined ? labels[tokens[1]] : parseInt(tokens[1]);
-        if (isNaN(targetAddr)) throw new Error(`Etiqueta no encontrada: ${tokens[1]}`);
+        if (tokens.length !== 2) throw new Error(`Línea ${item.lineNum}: Sintaxis inválida para j`);
+        const targetAddr = labels[tokens[1]] !== undefined ? labels[tokens[1]] : parseInt(tokens[1], 10);
+        if (isNaN(targetAddr)) throw new Error(`Línea ${item.lineNum}: Etiqueta indefinida '${tokens[1]}'`);
+        if (targetAddr % 4 !== 0) throw new Error(`Línea ${item.lineNum}: Destino j desalineado`);
+        if (((addr + 4) & 0xF0000000) !== (targetAddr & 0xF0000000)) throw new Error(`Línea ${item.lineNum}: Salto j fuera de región de 256 MiB`);
         const target26 = (targetAddr >>> 2) & 0x03FFFFFF;
         word = (0x02 << 26) | target26;
       } else {
-        throw new Error(`Instrucción no soportada: ${op}`);
+        throw new Error(`Línea ${item.lineNum}: Mnemónico no soportado '${op}'`);
       }
 
       word = word >>> 0;
@@ -518,60 +565,54 @@ function assembleCode() {
 
     cpu.imem = program;
     resetCPU();
+    errorBox.className = "msg-box msg-ok";
+    errorBox.textContent = `✔ Ensamblado exitoso (${program.length} instrucciones cargadas).`;
   } catch (e) {
-    errorBox.textContent = "Error de ensamblado: " + e.message;
+    errorBox.textContent = "✖ " + e.message;
   }
 }
 
-// ==================== UNIDAD DE CONTROL ====================
-function getControlSignals(opcode, funct) {
+function getControlSignals(opcode) {
   let ctrl = { RegDst: 0, ALUSrc: 0, MemtoReg: 0, RegWrite: 0, MemRead: 0, MemWrite: 0, Branch: 0, Jump: 0, ALUOp: "00" };
-  if (opcode === 0x00) { // Tipo R
-    ctrl.RegDst = 1; ctrl.RegWrite = 1; ctrl.ALUOp = "10";
-  } else if (opcode === 0x08) { // addi
-    ctrl.ALUSrc = 1; ctrl.RegWrite = 1; ctrl.ALUOp = "00";
-  } else if (opcode === 0x23) { // lw
-    ctrl.ALUSrc = 1; ctrl.MemtoReg = 1; ctrl.RegWrite = 1; ctrl.MemRead = 1; ctrl.ALUOp = "00";
-  } else if (opcode === 0x2B) { // sw
-    ctrl.ALUSrc = 1; ctrl.MemWrite = 1; ctrl.ALUOp = "00";
-  } else if (opcode === 0x04) { // beq
-    ctrl.Branch = 1; ctrl.ALUOp = "01";
-  } else if (opcode === 0x02) { // j
-    ctrl.Jump = 1;
-  }
+  if (opcode === 0x00) { ctrl.RegDst = 1; ctrl.RegWrite = 1; ctrl.ALUOp = "10"; }
+  else if (opcode === 0x09) { ctrl.ALUSrc = 1; ctrl.RegWrite = 1; ctrl.ALUOp = "00"; } // addi
+  else if (opcode === 0x0D) { ctrl.ALUSrc = 1; ctrl.RegWrite = 1; ctrl.ALUOp = "11"; } // ori
+  else if (opcode === 0x23) { ctrl.ALUSrc = 1; ctrl.MemtoReg = 1; ctrl.RegWrite = 1; ctrl.MemRead = 1; ctrl.ALUOp = "00"; } // lw
+  else if (opcode === 0x2B) { ctrl.ALUSrc = 1; ctrl.MemWrite = 1; ctrl.ALUOp = "00"; } // sw
+  else if (opcode === 0x04) { ctrl.Branch = 1; ctrl.ALUOp = "01"; } // beq
+  else if (opcode === 0x02) { ctrl.Jump = 1; } // j
   return ctrl;
 }
 
-// ==================== EJECUCIÓN POR ETAPA ====================
 function stepStage() {
-  if (cpu.imem.length === 0) return;
-  const instIndex = (cpu.pc - BASE_PC) / 4;
-
-  // Verificar fin de programa en etapa IF
-  if (cpu.stage === 0 && (instIndex < 0 || instIndex >= cpu.imem.length)) {
-    cpu.halted = true;
-    document.getElementById("asmError").textContent = "✔ Ejecución del programa finalizada.";
-    return;
-  }
-  cpu.halted = false;
-  cpu.lastChangedReg = -1;
-  cpu.lastChangedMem = -1;
+  if (cpu.imem.length === 0 || cpu.halted) return;
+  const errorBox = document.getElementById("asmError");
 
   if (cpu.stage === 0) {
-    // --- ETAPA 1: IF (Instruction Fetch) ---
+    // --- ETAPA 1: IF ---
+    if (cpu.pc % 4 !== 0) {
+      cpu.halted = true;
+      errorBox.className = "msg-box msg-error";
+      errorBox.textContent = `✖ Ejecución detenida: PC desalineado (${toHex32(cpu.pc)}).`;
+      return;
+    }
+    const instIndex = (cpu.pc - BASE_PC) / 4;
+    if (instIndex < 0 || instIndex >= cpu.imem.length) {
+      cpu.halted = true;
+      errorBox.className = "msg-box msg-ok";
+      errorBox.textContent = "✔ Fin del programa (PC fuera de rango de instrucciones).";
+      return;
+    }
     const inst = cpu.imem[instIndex];
-    cpu.if_id = {
-      pcNext: cpu.pc + 4,
-      word: inst.word,
-      bytesStr: inst.bytesStr,
-      asm: inst.asm
-    };
+    cpu.if_id = { pcNext: cpu.pc + 4, word: inst.word, bytesStr: inst.bytesStr, asm: inst.asm };
+    cpu.lastChangedReg = -1;
+    cpu.lastChangedMem = -1;
     cpu.cycles++;
     highlightDatapath(0);
     cpu.stage = 1;
 
   } else if (cpu.stage === 1) {
-    // --- ETAPA 2: ID (Instruction Decode & Register Fetch) ---
+    // --- ETAPA 2: ID ---
     const w = cpu.if_id.word;
     const op = (w >>> 26) & 0x3F;
     const rs = (w >>> 21) & 0x1F;
@@ -580,43 +621,39 @@ function stepStage() {
     const shamt = (w >>> 6) & 0x1F;
     const funct = w & 0x3F;
     const imm16 = w & 0xFFFF;
-    const immSigned = (imm16 & 0x8000) ? (imm16 | 0xFFFF0000) : imm16;
+    // Extensión con ceros para ori (0x0D), con signo para el resto
+    const immExtended = (op === 0x0D) ? imm16 : ((imm16 & 0x8000) ? (imm16 | 0xFFFF0000) : imm16);
     const target26 = w & 0x03FFFFFF;
 
     let format = "I";
-    if (op === 0) format = "R";
-    else if (op === 2) format = "J";
+    if (op === 0x00) format = "R";
+    else if (op === 0x02) format = "J";
 
-    const ctrl = getControlSignals(op, funct);
+    const ctrl = getControlSignals(op);
     cpu.id_ex = {
       format, op, rs, rt, rd, shamt, funct,
-      imm: immSigned,
-      imm16,
-      target: target26,
-      valA: cpu.regs[rs],
-      valB: cpu.regs[rt],
-      ctrl,
-      asm: cpu.if_id.asm
+      imm: immExtended, imm16, target: target26,
+      valA: cpu.regs[rs], valB: cpu.regs[rt],
+      ctrl, asm: cpu.if_id.asm
     };
     cpu.cycles++;
     highlightDatapath(1);
     cpu.stage = 2;
 
   } else if (cpu.stage === 2) {
-    // --- ETAPA 3: EX (Execute / ALU) ---
+    // --- ETAPA 3: EX ---
     const d = cpu.id_ex;
     const op2 = d.ctrl.ALUSrc ? d.imm : d.valB;
     let aluRes = 0;
 
-    if (d.ctrl.ALUOp === "00") {
-      aluRes = (d.valA + op2) | 0;
-    } else if (d.ctrl.ALUOp === "01") {
-      aluRes = (d.valA - op2) | 0;
-    } else if (d.ctrl.ALUOp === "10") {
-      if (d.funct === 0x20) aluRes = (d.valA + op2) | 0;       // add
-      else if (d.funct === 0x22) aluRes = (d.valA - op2) | 0;  // sub
-      else if (d.funct === 0x24) aluRes = d.valA & op2;        // and
-      else if (d.funct === 0x25) aluRes = d.valA | op2;        // or
+    if (d.ctrl.ALUOp === "00") aluRes = (d.valA + op2) | 0;
+    else if (d.ctrl.ALUOp === "01") aluRes = (d.valA - op2) | 0;
+    else if (d.ctrl.ALUOp === "11") aluRes = d.valA | op2; // ori
+    else if (d.ctrl.ALUOp === "10") {
+      if (d.funct === 0x21) aluRes = (d.valA + op2) | 0;          // add
+      else if (d.funct === 0x23) aluRes = (d.valA - op2) | 0;     // sub
+      else if (d.funct === 0x24) aluRes = d.valA & op2;           // and
+      else if (d.funct === 0x25) aluRes = d.valA | op2;           // or
       else if (d.funct === 0x2A) aluRes = (d.valA < op2) ? 1 : 0; // slt
     }
 
@@ -627,72 +664,84 @@ function stepStage() {
 
     let nextPC = cpu.if_id.pcNext;
     let branchTaken = false;
-    if (d.ctrl.Jump) {
-      nextPC = jumpTarget;
-      branchTaken = true;
-    } else if (d.ctrl.Branch && zero === 1) {
-      nextPC = branchTarget;
-      branchTaken = true;
-    }
+    if (d.ctrl.Jump) { nextPC = jumpTarget; branchTaken = true; }
+    else if (d.ctrl.Branch && zero === 1) { nextPC = branchTarget; branchTaken = true; }
 
-    cpu.ex_mem = {
-      aluRes, zero, valB: d.valB, writeReg, branchTaken, nextPC, ctrl: d.ctrl
-    };
+    cpu.ex_mem = { aluRes, zero, valB: d.valB, writeReg, branchTaken, nextPC, ctrl: d.ctrl };
     cpu.cycles++;
     highlightDatapath(2);
     cpu.stage = 3;
 
   } else if (cpu.stage === 3) {
-    // --- ETAPA 4: MEM (Memory Access) ---
+    // --- ETAPA 4: MEM ---
     const ex = cpu.ex_mem;
     let memData = 0;
 
-    if (ex.ctrl.MemRead) {
-      memData = cpu.dmem.get(ex.aluRes) || 0;
+    if (ex.ctrl.MemRead || ex.ctrl.MemWrite) {
+      if (ex.aluRes < 0 || ex.aluRes >= DMEM_MAX_BYTES || (ex.aluRes % 4 !== 0)) {
+        cpu.halted = true;
+        errorBox.className = "msg-box msg-error";
+        errorBox.textContent = `✖ Ejecución detenida: Acceso inválido a memoria en dirección ${ex.aluRes} (debe ser múltiplo de 4 y < ${DMEM_MAX_BYTES}).`;
+        updateUI();
+        return;
+      }
     }
+
+    if (ex.ctrl.MemRead) memData = cpu.dmem.get(ex.aluRes) || 0;
     if (ex.ctrl.MemWrite) {
       cpu.dmem.set(ex.aluRes, ex.valB);
       cpu.lastChangedMem = ex.aluRes;
     }
 
-    cpu.mem_wb = {
-      memData, aluRes: ex.aluRes, writeReg: ex.writeReg, ctrl: ex.ctrl
-    };
+    cpu.mem_wb = { memData, aluRes: ex.aluRes, writeReg: ex.writeReg, ctrl: ex.ctrl };
     cpu.cycles++;
     highlightDatapath(3);
     cpu.stage = 4;
 
   } else if (cpu.stage === 4) {
-    // --- ETAPA 5: WB (Write-Back) & Actualización de PC ---
+    // --- ETAPA 5: WB ---
     const wb = cpu.mem_wb;
     if (wb.ctrl.RegWrite && wb.writeReg !== 0) {
       const finalVal = wb.ctrl.MemtoReg ? wb.memData : wb.aluRes;
       cpu.regs[wb.writeReg] = finalVal;
       cpu.lastChangedReg = wb.writeReg;
     }
-    cpu.regs[0] = 0; // $zero inmutable
+    cpu.regs[0] = 0;
+    const prevPC = cpu.pc;
     cpu.pc = cpu.ex_mem.nextPC;
     cpu.instCount++;
     cpu.cycles++;
     highlightDatapath(4);
     cpu.stage = 0;
+
+    // Detectar autosalto (j a sí mismo) como punto final observable
+    if (cpu.pc === prevPC && cpu.ex_mem.ctrl.Jump) {
+      cpu.halted = true;
+      errorBox.className = "msg-box msg-ok";
+      errorBox.textContent = "✔ Punto final alcanzado (autosalto en etiqueta final).";
+    }
   }
 
   updateUI();
 }
 
 function stepInstruction() {
-  if (cpu.imem.length === 0) return;
-  do {
-    stepStage();
-  } while (cpu.stage !== 0 && !cpu.halted);
+  if (cpu.imem.length === 0 || cpu.halted) return;
+  do { stepStage(); } while (cpu.stage !== 0 && !cpu.halted);
+}
+
+function runAll() {
+  let guard = 0;
+  while (!cpu.halted && guard < 2000) {
+    stepInstruction();
+    guard++;
+  }
 }
 
 function resetCPU() {
   cpu.pc = BASE_PC;
   cpu.regs.fill(0);
   cpu.dmem.clear();
-  // Inicializar 8 palabras en RAM en 0 para visualización clara
   for (let i = 0; i <= 24; i += 4) cpu.dmem.set(i, 0);
   cpu.stage = 0;
   cpu.cycles = 0;
@@ -704,12 +753,10 @@ function resetCPU() {
   cpu.id_ex = { format: "-", op: 0, rs: 0, rt: 0, rd: 0, shamt: 0, funct: 0, imm: 0, imm16: 0, target: 0, valA: 0, valB: 0, ctrl: {}, asm: "--" };
   cpu.ex_mem = { aluRes: 0, zero: 0, valB: 0, writeReg: 0, branchTaken: false, nextPC: BASE_PC, ctrl: {} };
   cpu.mem_wb = { memData: 0, aluRes: 0, writeReg: 0, ctrl: {} };
-  document.getElementById("asmError").textContent = "";
   highlightDatapath(-1);
   updateUI();
 }
 
-// ==================== ACTUALIZACIÓN VISUAL ====================
 function toHex32(num) {
   return "0x" + (num >>> 0).toString(16).padStart(8, "0").toUpperCase();
 }
@@ -731,28 +778,28 @@ function highlightDatapath(stage) {
     });
   };
 
-  if (stage === 0) { // IF
+  if (stage === 0) {
     activate(["w-pc-imem", "w-pc-add", "w-add-ifid", "w-imem-ifid"]);
     document.getElementById("lbl-pc").textContent = toHex32(cpu.pc);
-  } else if (stage === 1) { // ID
+  } else if (stage === 1) {
     activate(["w-ifid-ctrl", "w-ifid-regs", "w-ifid-sign", "w-regs-idex1", "w-regs-idex2", "w-sign-idex", "w-ctrl-idex"]);
     document.getElementById("lbl-rs").textContent = cpu.id_ex.valA;
     document.getElementById("lbl-rt").textContent = cpu.id_ex.valB;
     document.getElementById("lbl-imm").textContent = cpu.id_ex.imm;
-  } else if (stage === 2) { // EX
+  } else if (stage === 2) {
     const wires = ["w-idex-alu1", "w-alu-exmem"];
     if (cpu.id_ex.ctrl.ALUSrc) wires.push("w-sign-mux", "w-mux-alu2");
     else wires.push("w-idex-mux", "w-mux-alu2");
     if (cpu.id_ex.ctrl.Branch) wires.push("w-idex-branch", "w-branch-exmem");
     activate(wires);
     document.getElementById("lbl-alu").textContent = cpu.ex_mem.aluRes;
-  } else if (stage === 3) { // MEM
+  } else if (stage === 3) {
     const wires = [];
     if (cpu.ex_mem.ctrl.MemRead) { wires.push("w-exmem-dmem", "w-dmem-memwb"); document.getElementById("lbl-mem").textContent = cpu.mem_wb.memData; }
     else if (cpu.ex_mem.ctrl.MemWrite) { wires.push("w-exmem-dmem", "w-exmem-wdata"); }
     else { wires.push("w-exmem-bypass"); }
     activate(wires);
-  } else if (stage === 4) { // WB
+  } else if (stage === 4) {
     if (cpu.mem_wb.ctrl.RegWrite) {
       const wires = ["w-wb-regs"];
       wires.push(cpu.mem_wb.ctrl.MemtoReg ? "w-memwb-mux1" : "w-memwb-mux2");
@@ -764,10 +811,8 @@ function highlightDatapath(stage) {
 }
 
 function updateUI() {
-  // Píldoras de etapa
   for (let i = 0; i < 5; i++) {
     const pill = document.getElementById(`pill-${i}`);
-    // Resaltar la etapa que acaba de ejecutarse
     const activeIdx = (cpu.stage === 0 && cpu.cycles > 0) ? 4 : cpu.stage - 1;
     pill.classList.toggle("active", i === activeIdx);
   }
@@ -777,7 +822,6 @@ function updateUI() {
   document.getElementById("disp-cycles").textContent = cpu.cycles;
   document.getElementById("disp-inst-count").textContent = cpu.instCount;
 
-  // Tabla IMEM
   const imemBody = document.getElementById("imemBody");
   imemBody.innerHTML = cpu.imem.map(inst => `
     <tr class="${inst.addr === cpu.pc ? 'current-pc' : ''}">
@@ -787,7 +831,6 @@ function updateUI() {
     </tr>
   `).join("");
 
-  // Campos de Instrucción
   const d = cpu.id_ex;
   document.getElementById("instFormatBadge").textContent = d.format !== "-" ? `Formato Tipo ${d.format}` : "--";
   const fCont = document.getElementById("fieldsContainer");
@@ -798,23 +841,22 @@ function updateUI() {
       <div class="field-box"><div class="f-name">rt(5)</div><div class="f-bits">${d.rt.toString(2).padStart(5,'0')}</div><div class="f-val">${REG_NAMES[d.rt]}</div></div>
       <div class="field-box"><div class="f-name">rd(5)</div><div class="f-bits">${d.rd.toString(2).padStart(5,'0')}</div><div class="f-val">${REG_NAMES[d.rd]}</div></div>
       <div class="field-box"><div class="f-name">shamt(5)</div><div class="f-bits">${d.shamt.toString(2).padStart(5,'0')}</div><div class="f-val">${d.shamt}</div></div>
-      <div class="field-box"><div class="f-name">funct(6)</div><div class="f-bits">${d.funct.toString(2).padStart(6,'0')}</div><div class="f-val">0x${d.funct.toString(16)}</div></div>
+      <div class="field-box"><div class="f-name">funct(6)</div><div class="f-bits">${d.funct.toString(2).padStart(6,'0')}</div><div class="f-val">0x${d.funct.toString(16).toUpperCase()}</div></div>
     `;
   } else if (d.format === "I") {
     fCont.innerHTML = `
-      <div class="field-box"><div class="f-name">op(6)</div><div class="f-bits">${d.op.toString(2).padStart(6,'0')}</div><div class="f-val">0x${d.op.toString(16)}</div></div>
+      <div class="field-box"><div class="f-name">op(6)</div><div class="f-bits">${d.op.toString(2).padStart(6,'0')}</div><div class="f-val">0x${d.op.toString(16).toUpperCase()}</div></div>
       <div class="field-box"><div class="f-name">rs(5)</div><div class="f-bits">${d.rs.toString(2).padStart(5,'0')}</div><div class="f-val">${REG_NAMES[d.rs]}</div></div>
       <div class="field-box"><div class="f-name">rt(5)</div><div class="f-bits">${d.rt.toString(2).padStart(5,'0')}</div><div class="f-val">${REG_NAMES[d.rt]}</div></div>
       <div class="field-box" style="flex:2;"><div class="f-name">immediate (16 bits)</div><div class="f-bits">${(d.imm16||0).toString(2).padStart(16,'0')}</div><div class="f-val">${d.imm}</div></div>
     `;
   } else if (d.format === "J") {
     fCont.innerHTML = `
-      <div class="field-box"><div class="f-name">op(6)</div><div class="f-bits">${d.op.toString(2).padStart(6,'0')}</div><div class="f-val">0x${d.op.toString(16)}</div></div>
-      <div class="field-box" style="flex:4;"><div class="f-name">address (26 bits)</div><div class="f-bits">${(d.target||0).toString(2).padStart(26,'0')}</div><div class="f-val">0x${(d.target<<2).toString(16)}</div></div>
+      <div class="field-box"><div class="f-name">op(6)</div><div class="f-bits">${d.op.toString(2).padStart(6,'0')}</div><div class="f-val">0x${d.op.toString(16).toUpperCase()}</div></div>
+      <div class="field-box" style="flex:4;"><div class="f-name">index (26 bits)</div><div class="f-bits">${(d.target||0).toString(2).padStart(26,'0')}</div><div class="f-val">0x${(d.target<<2).toString(16).toUpperCase()}</div></div>
     `;
   }
 
-  // Señales de Control
   const sigNames = ["RegDst","ALUSrc","MemtoReg","RegWrite","MemRead","MemWrite","Branch","Jump","ALUOp"];
   document.getElementById("signalsContainer").innerHTML = sigNames.map(s => {
     const val = d.ctrl[s] !== undefined ? d.ctrl[s] : 0;
@@ -822,15 +864,12 @@ function updateUI() {
     return `<div class="sig-item ${isOn ? 'on' : ''}"><span>${s}</span><b>${val}</b></div>`;
   }).join("");
 
-  // Buffers
   document.getElementById("buf-ifid").innerHTML = `PC+4: ${toHex32(cpu.if_id.pcNext)}<br>Inst: ${cpu.if_id.asm}`;
   document.getElementById("buf-idex").innerHTML = `A: ${d.valA} | B: ${d.valB}<br>Imm: ${d.imm} | Dest: ${REG_NAMES[d.ctrl.RegDst ? d.rd : d.rt] || '--'}`;
   document.getElementById("buf-exmem").innerHTML = `ALU: ${cpu.ex_mem.aluRes} | Zero: ${cpu.ex_mem.zero}<br>WData: ${cpu.ex_mem.valB}`;
   document.getElementById("buf-memwb").innerHTML = `MemData: ${cpu.mem_wb.memData}<br>ALURes: ${cpu.mem_wb.aluRes} | Reg: ${REG_NAMES[cpu.mem_wb.writeReg] || '--'}`;
 
-  // Tabla de Registros
-  const regBody = document.getElementById("regBody");
-  regBody.innerHTML = Array.from(cpu.regs).map((val, idx) => `
+  document.getElementById("regBody").innerHTML = Array.from(cpu.regs).map((val, idx) => `
     <tr class="${idx === cpu.lastChangedReg ? 'changed' : ''}">
       <td><b>${REG_NAMES[idx]}</b></td>
       <td>$${idx}</td>
@@ -839,10 +878,8 @@ function updateUI() {
     </tr>
   `).join("");
 
-  // Tabla Memoria de Datos
-  const dmemBody = document.getElementById("dmemBody");
   const sortedAddrs = Array.from(cpu.dmem.keys()).sort((a,b) => a - b);
-  dmemBody.innerHTML = sortedAddrs.map(addr => {
+  document.getElementById("dmemBody").innerHTML = sortedAddrs.map(addr => {
     const val = cpu.dmem.get(addr);
     return `
       <tr class="${addr === cpu.lastChangedMem ? 'changed' : ''}">
@@ -860,10 +897,7 @@ function loadPreset() {
   assembleCode();
 }
 
-// Inicialización al cargar
-window.onload = () => {
-  loadPreset();
-};
+window.onload = () => { loadPreset(); };
 </script>
 </body>
 </html>

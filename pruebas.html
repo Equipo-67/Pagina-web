@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pruebas, Trazas y Algoritmo - MIPS32</title>
+  <link rel="stylesheet" href="estilos.css">
+  <style>
+    .code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.9rem;
+      overflow-x: auto;
+      line-height: 1.5;
+      margin: 0.8rem 0;
+    }
+    .trace-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .trace-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-size: 0.9rem;
+    }
+    .trace-box strong {
+      color: #1e293b;
+      display: block;
+      margin-bottom: 0.3rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.2rem;
+    }
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html"><div class="logo">MIPS32 CPU</div></a>
+    <ul>
+      <li><a href="pruebas.html" class="active">Pruebas</a></li>  
+      <li><a href="arquitectura.html">Arquitectura</a></li>
+      <li><a href="instrucciones.html">Instrucciones</a></li>
+      <li><a href="simulador_mips.html">Simulador MIPS</a></li>
+      <li><a href="equipo.html">Nosotros</a></li>
+    </ul>
+  </nav>
+
+  <div class="container">
+    <section class="hero">
+      <h1>Algoritmo, Pruebas Reproducibles y Trazas</h1>
+      <p>Validación del procesador MIPS32 mediante Ordenamiento por Selección, tres conjuntos de prueba y trazas detalladas por formato (R, I, J).</p>
+    </section>
+
+    <!-- 1. ALGORITMO Y MAPA DE REGISTROS/MEMORIA -->
+    <section class="card-section">
+      <h2>1. Algoritmo: Ordenamiento por Selección (Selection Sort)</h2>
+      <p>Ordena un arreglo de enteros de 32 bits en memoria RAM de menor a mayor utilizando ciclos anidados, comparación con signo (<code>slt</code>), decisiones (<code>beq</code>), saltos (<code>j</code>) y accesos a memoria (<code>lw</code>/<code>sw</code>).</p>
+
+      <h4>Pseudocódigo:</h4>
+      <pre class="code-block">para i = 0 hasta (N - 2) * 4 paso 4:
+    min_idx = i
+    para j = i + 4 hasta (N - 1) * 4 paso 4:
+        si MEM[j] &lt; MEM[min_idx] entonces:
+            min_idx = j
+    temp = MEM[i]
+    MEM[i] = MEM[min_idx]
+    MEM[min_idx] = temp
+fin: saltar a fin (autosalto observable)</pre>
+
+      <h4>Mapa de Registros y Memoria de Datos:</h4>
+      <table class="isa-table">
+        <thead>
+          <tr>
+            <th>Recurso</th>
+            <th>Rol en el Algoritmo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="isa-code">$s0</td><td>Índice del ciclo exterior <code>i</code> (desplazamiento en bytes: 0, 4, 8...).</td></tr>
+          <tr><td class="isa-code">$s1 / $s2</td><td>Límite del ciclo exterior <code>(N-1)*4</code> y límite del ciclo interior <code>N*4</code>.</td></tr>
+          <tr><td class="isa-code">$t0 / $t1</td><td>Índice del mínimo actual (<code>min_idx</code>) e índice del ciclo interior <code>j</code>.</td></tr>
+          <tr><td class="isa-code">$t2 / $t3</td><td>Valores leídos desde memoria: <code>arr[j]</code> / <code>arr[i]</code> y <code>arr[min_idx]</code>.</td></tr>
+          <tr><td class="isa-code">$t4</td><td>Bandera booleana resultado de <code>slt $t4, $t2, $t3</code> (1 si menor, 0 si no).</td></tr>
+          <tr><td class="isa-code">DMEM [0..12]</td><td>Arreglo de 4 palabras de 32 bits alineadas a 4 bytes (Big-Endian).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2. TRES ENTRADAS DEL ALGORITMO -->
+    <section class="card-section">
+      <h2>2. Validación con Tres Entradas (Esperado vs. Observado)</h2>
+      <p>Para reproducir cada caso: abrir el <a href="simulador_mips.html">Simulador MIPS</a>, seleccionar <em>Ordenamiento por Selección</em>, modificar los valores iniciales de <code>addi $t0, $zero, X</code>, presionar <strong>1. Ensamblar</strong> y luego <strong>Ejecutar Todo</strong>.</p>
+
+      <table class="isa-table">
+        <thead>
+          <tr>
+            <th>Caso de Prueba</th>
+            <th>Entrada Inicial (DMEM)</th>
+            <th>Salida Esperada</th>
+            <th>Salida Observada</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Caso Desordenado</strong></td>
+            <td class="isa-code">[40, 10, 30, 20]</td>
+            <td class="isa-code">[10, 20, 30, 40]</td>
+            <td class="isa-code">[10, 20, 30, 40] (268 ciclos)</td>
+            <td><span class="badge-ok">PASA</span></td>
+          </tr>
+          <tr>
+            <td><strong>2. Orden Inverso</strong></td>
+            <td class="isa-code">[99, 50, 10, -5]</td>
+            <td class="isa-code">[-5, 10, 50, 99]</td>
+            <td class="isa-code">[-5, 10, 50, 99] (274 ciclos)</td>
+            <td><span class="badge-ok">PASA</span></td>
+          </tr>
+          <tr>
+            <td><strong>3. Caso Borde (Ya ordenado / repetidos)</strong></td>
+            <td class="isa-code">[7, 7, 7, 7]</td>
+            <td class="isa-code">[7, 7, 7, 7]</td>
+            <td class="isa-code">[7, 7, 7, 7] (262 ciclos)</td>
+            <td><span class="badge-ok">PASA</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 3. TRAZAS DETALLADAS R, I, J -->
+    <section class="card-section">
+      <h2>3. Trazas Detalladas por Formato (R, I, J)</h2>
+      <p>Extraídas de la prueba <em>Prueba ISA: Las 12 Instrucciones Mínimas</em> en el simulador.</p>
+
+      <!-- TRAZA TIPO R -->
+      <div class="bit-format" style="margin-bottom: 1.2rem;">
+        <h4>Traza Formato Tipo R: <code>add $t2, $t0, $t1</code></h4>
+        <div class="trace-grid">
+          <div class="trace-box">
+            <strong>Fetch (IF) & Bytes</strong>
+            PC: <code>0x00000008</code><br>
+            Bytes (Big-Endian): <code>01 09 50 21</code><br>
+            Palabra 32-bit: <code>0x01095021</code>
+          </div>
+          <div class="trace-box">
+            <strong>Campos de Bits</strong>
+            op(6): <code>000000</code> (0x00)<br>
+            rs(5): <code>01000</code> ($t0) | rt(5): <code>01001</code> ($t1)<br>
+            rd(5): <code>01010</code> ($t2) | shamt: <code>00000</code><br>
+            funct(6): <code>100001</code> (0x21)
+          </div>
+          <div class="trace-box">
+            <strong>Señales de Control</strong>
+            RegDst=<code>1</code>, ALUSrc=<code>0</code>, MemtoReg=<code>0</code>, RegWrite=<code>1</code>, MemRead=<code>0</code>, MemWrite=<code>0</code>, Branch=<code>0</code>, Jump=<code>0</code>, ALUOp=<code>10</code>
+          </div>
+          <div class="trace-box">
+            <strong>Buffers & Cambio de Estado</strong>
+            ID/EX: A=<code>15</code>, B=<code>10</code><br>
+            EX/MEM: ALU=<code>25</code>, Zero=<code>0</code><br>
+            Antes: <code>$t2 = 0</code> ➔ Después: <code>$t2 = 25</code>, <code>PC = 0x0000000C</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRAZA TIPO I -->
+      <div class="bit-format" style="margin-bottom: 1.2rem;">
+        <h4>Traza Formato Tipo I: <code>sw $t2, 0($zero)</code></h4>
+        <div class="trace-grid">
+          <div class="trace-box">
+            <strong>Fetch (IF) & Bytes</strong>
+            PC: <code>0x0000001C</code><br>
+            Bytes (Big-Endian): <code>AC 0A 00 00</code><br>
+            Palabra 32-bit: <code>0xAC0A0000</code>
+          </div>
+          <div class="trace-box">
+            <strong>Campos de Bits</strong>
+            op(6): <code>101011</code> (0x2B)<br>
+            rs(5): <code>00000</code> ($zero)<br>
+            rt(5): <code>01010</code> ($t2)<br>
+            imm(16): <code>0x0000</code> (0)
+          </div>
+          <div class="trace-box">
+            <strong>Señales de Control</strong>
+            RegDst=<code>0</code>, ALUSrc=<code>1</code>, MemtoReg=<code>0</code>, RegWrite=<code>0</code>, MemRead=<code>0</code>, MemWrite=<code>1</code>, Branch=<code>0</code>, Jump=<code>0</code>, ALUOp=<code>00</code>
+          </div>
+          <div class="trace-box">
+            <strong>Buffers & Cambio de Estado</strong>
+            ID/EX: A=<code>0</code>, B=<code>25</code>, Imm=<code>0</code><br>
+            EX/MEM: Dir=<code>0</code>, WData=<code>25</code><br>
+            Antes: <code>DMEM[0] = 0</code> ➔ Después: <code>DMEM[0] = 25</code>, <code>PC = 0x00000020</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRAZA TIPO J -->
+      <div class="bit-format">
+        <h4>Traza Formato Tipo J: <code>j ok</code> (autosalto en 0x0000002C)</h4>
+        <div class="trace-grid">
+          <div class="trace-box">
+            <strong>Fetch (IF) & Bytes</strong>
+            PC: <code>0x0000002C</code><br>
+            Bytes (Big-Endian): <code>08 00 00 0B</code><br>
+            Palabra 32-bit: <code>0x0800000B</code>
+          </div>
+          <div class="trace-box">
+            <strong>Campos de Bits</strong>
+            op(6): <code>000010</code> (0x02)<br>
+            index(26): <code>00000000000000000000001011</code> (0x000000B)
+          </div>
+          <div class="trace-box">
+            <strong>Señales de Control</strong>
+            RegDst=<code>0</code>, ALUSrc=<code>0</code>, MemtoReg=<code>0</code>, RegWrite=<code>0</code>, MemRead=<code>0</code>, MemWrite=<code>0</code>, Branch=<code>0</code>, Jump=<code>1</code>, ALUOp=<code>00</code>
+          </div>
+          <div class="trace-box">
+            <strong>Buffers & Cambio de Estado</strong>
+            IF/ID: PC+4=<code>0x00000030</code><br>
+            Destino: <code>(0x00000030 &amp; 0xF0000000) | (0x0B &lt;&lt; 2)</code><br>
+            Antes: <code>PC = 0x0000002C</code> ➔ Después: <code>PC = 0x0000002C</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DECLARACIÓN DE USO DE IA Y GESTIÓN -->
+    <section class="card-section">
+      <h2>4. Declaración de Uso de Inteligencia Artificial</h2>
+      <p>En cumplimiento con los lineamientos de integridad académica del curso, se documenta el uso de herramientas de IA por módulo:</p>
+      <table class="isa-table">
+        <thead>
+          <tr>
+            <th>Módulo / Archivo</th>
+            <th>Herramienta</th>
+            <th>Propósito</th>
+            <th>Aportes Incorporados / Descartados y Validación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Interfaz Web y SVG</strong> (<code>estilos.css</code>, <code>TipoR/I/J.html</code>)</td>
+            <td>Gemini</td>
+            <td>Estructura base HTML/CSS y animación de flujo en diagramas SVG.</td>
+            <td>Se incorporaron las tablas ISA y estilos de tarjetas. Se ajustaron manualmente los opcodes/funct a la tabla del curso y se verificó la navegación entre páginas.</td>
+          </tr>
+          <tr>
+            <td><strong>Motor Simulador y Ensamblador</strong> (<code>simulador_mips.html</code>)</td>
+            <td>Gemini</td>
+            <td>Esqueleto de la máquina de estados de 5 etapas (IF, ID, EX, MEM, WB) y parser de etiquetas.</td>
+            <td>Se corrigió el PC inicial a <code>0x00000000</code>, se añadió la instrucción <code>ori</code>, validación de alineación a 4 bytes y se comprobó paso a paso contra las trazas manuales.</td>
+          </tr>
+          <tr>
+            <td><strong>Algoritmo y Pruebas</strong> (<code>VERIF/</code>, <code>pruebas.html</code>)</td>
+            <td>Ninguna (Desarrollo propio)</td>
+            <td>Codificación del algoritmo de ordenamiento por selección y cálculo manual de trazas.</td>
+            <td>Validado ejecutando las 3 entradas de prueba y verificando cada palabra de 32 bits en hexadecimal.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+</body>
+</html>
